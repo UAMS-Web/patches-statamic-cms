@@ -51,6 +51,8 @@ Apply the 4 patches in order to the `v6.43.1` tag of `statamic/cms` with `git ap
 
 `tests/StacheClearFileItemsTest.php` is the regression test for `statamic-stache-clear-file-items.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.1 (a term written after an empty query is not in the `title` index after `clear()` and `warm()`, after `Stache::refresh()`, or after the between-jobs reset and a `warm()`) and passes once the patches are applied.
 
+`tests/RegisteredCollections*Test.php` and `tests/RegisteredCollectionsSupport.php` are the research prototype for registering a collection from an add-on (UAMS-Web/patches-statamic-cms#47). No patch ships from them. Copy all four files into the `tests/` directory of the same checkout and run each `*Test.php` file: `RegisteredCollectionsStockTest.php` fails on stock `statamic/cms` 6.43.1 (a collection with no YAML file does not resolve), and the decorated-repository and collections-store arms pass.
+
 ## License
 
 The added lines in the patches are UAMS-Web's. Their removed and context lines are `statamic/cms` code, which is licensed by Statamic LLC under terms this repository does not change, and no license is granted here for that code.
