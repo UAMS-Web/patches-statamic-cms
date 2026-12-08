@@ -1,5 +1,3 @@
-Written against v1.1.0.
-
 The package carries 11 patches, all against `statamic/cms` 6.40.0. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). The description keys there have gained upstream references on `main` since v1.1.0; a consumer copying them takes them from the `composer.json` of the release it adopts.
 
 - [Create labels that follow the blueprint](#create-labels-that-follow-the-blueprint)

@@ -1,5 +1,3 @@
-Written against v1.1.0, and `cweagans/composer-patches` 2.0.0.
-
 A consumer already requires this package and a new release is out: a patch changed, was added or retired, or the `statamic/cms` pin moved. This is not an ordinary dependency update, because the plugin reads the committed `patches.lock.json` and never re-resolves it. A machine with the old patch cached would apply the old text, and one without it fails on a hash mismatch.
 
 The procedure is *`patches.lock.json` in a consumer* in the `upstream-patch-lifecycle` skill that each consumer repository carries; the end-to-end adoption is not yet measured there.
