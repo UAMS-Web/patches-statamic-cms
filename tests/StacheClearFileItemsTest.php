@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * Regression test for statamic-stache-clear-file-items.patch.
  *
- * Run it from a statamic/cms 6.43.1 checkout: it fails on stock and passes once the patches are applied.
+ * Run it from a statamic/cms 6.43.2 checkout: it fails on stock and passes once the patches are applied.
  */
 class StacheClearFileItemsTest extends TestCase
 {
