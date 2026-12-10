@@ -2,7 +2,7 @@
 
 Patches that UAMS-Web repositories apply to [`statamic/cms`](https://github.com/statamic/cms) with [`cweagans/composer-patches`](https://github.com/cweagans/composer-patches) 2.x. One package replaces the copies each repository carried, so a patch is changed once and retires everywhere in one release.
 
-This package pins `statamic/cms` to exactly `6.43.1`. Every patch is written against that release.
+This package pins `statamic/cms` to exactly `6.43.2`. Every patch is written against that release.
 
 The [wiki](https://github.com/UAMS-Web/patches-statamic-cms/wiki) holds the reference and the guides: what each patch changes, adopting a new release, troubleshooting, and how a patch retires.
 
@@ -45,11 +45,11 @@ Each release pins exactly one `statamic/cms` version, and the kind of change dec
 
 ## Verifying the set
 
-Apply the 4 patches in order to the `v6.43.1` tag of `statamic/cms` with `git apply -p1`. Applying the first patch a second time must fail.
+Apply the 4 patches in order to the `v6.43.2` tag of `statamic/cms` with `git apply -p1`. Applying the first patch a second time must fail.
 
-`tests/CollectionBlueprintNamespaceTest.php` is the regression test for `statamic-blueprint-namespace-slash.patch`. Copy it into the `tests/` directory of that checkout and run it with `vendor/bin/phpunit`: it fails on stock `statamic/cms` 6.43.1 (`Undefined array key 0`) and passes once the patches are applied.
+`tests/CollectionBlueprintNamespaceTest.php` is the regression test for `statamic-blueprint-namespace-slash.patch`. Copy it into the `tests/` directory of that checkout and run it with `vendor/bin/phpunit`: it fails on stock `statamic/cms` 6.43.2 (`Undefined array key 0`) and passes once the patches are applied.
 
-`tests/StacheClearFileItemsTest.php` is the regression test for `statamic-stache-clear-file-items.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.1 (a term written after an empty query is not in the `title` index after `clear()` and `warm()`, after `Stache::refresh()`, or after the between-jobs reset and a `warm()`) and passes once the patches are applied.
+`tests/StacheClearFileItemsTest.php` is the regression test for `statamic-stache-clear-file-items.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a term written after an empty query is not in the `title` index after `clear()` and `warm()`, after `Stache::refresh()`, or after the between-jobs reset and a `warm()`) and passes once the patches are applied.
 
 ## License
 

@@ -3,7 +3,7 @@
   "description": "Patches UAMS-Web repositories apply to statamic/cms",
   "type": "library",
   "require": {
-    "statamic/cms": "6.43.1"
+    "statamic/cms": "6.43.2"
   },
   "extra": {
     "patches": {
