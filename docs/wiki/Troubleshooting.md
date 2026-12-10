@@ -1,5 +1,3 @@
-Written against v1.1.0, and `cweagans/composer-patches` 2.0.0.
-
 - [Composer looks for the package on Packagist](#composer-looks-for-the-package-on-packagist)
 - [The package installs but no patch is applied](#the-package-installs-but-no-patch-is-applied)
 - [`composer update` aborts with `The "vendor/..." file could not be downloaded`](#composer-update-aborts-with-the-vendor-file-could-not-be-downloaded)
