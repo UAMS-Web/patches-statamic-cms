@@ -1,4 +1,4 @@
-The package carries its own semantic version, and each release pins exactly one `statamic/cms` version. v1.1.0 pins `6.40.0`.
+The package carries its own semantic version, and each release pins exactly one `statamic/cms` version. v1.5.0 pins `6.43.2`.
 
 | Change | Release |
 | --- | --- |
