@@ -42,7 +42,7 @@ composer patches-repatch
 
 ## Composer cannot resolve the package beside another `statamic/cms` version
 
-**Cause:** each release pins `statamic/cms` exactly; v1.1.0 pins `6.40.0`. That is deliberate: a version the patches were not written against fails at resolution rather than at patch time.
+**Cause:** each release pins `statamic/cms` exactly; v1.5.0 pins `6.43.2`. That is deliberate: a version the patches were not written against fails at resolution rather than at patch time.
 
 **Fix:** move to the package release that pins the `statamic/cms` version you need. Where none exists yet, the patches have not been cut against that version; [report it](https://github.com/UAMS-Web/patches-statamic-cms/issues).
 
