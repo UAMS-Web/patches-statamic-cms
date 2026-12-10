@@ -4,6 +4,8 @@ The package is developed in [`UAMS-Web/patches-statamic-cms`](https://github.com
 
 Each patch follows a four-ticket chain: write the patch, report the bug upstream, offer the fix upstream as a pull request, and retire the patch once a `statamic/cms` release carries the fix. The last ticket stays blocked until the fix is both merged and tagged: a merge on a branch the package cannot install retires nothing.
 
+The two create-label patches are the exception at the start of the chain. They arrived with the repository's first commit, so neither has a ticket for writing it, and each adds a feature, so a feature request to [`statamic/ideas`](https://github.com/statamic/ideas) stands in place of the bug report.
+
 A scheduled workflow, [`watch-upstream.yml`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/.github/workflows/watch-upstream.yml), watches the upstream threads listed in [`.github/upstream-watches/`](https://github.com/UAMS-Web/patches-statamic-cms/tree/main/.github/upstream-watches) and comments on the tracking issue here when one is closed, merged or released.
 
 A patch retires from the package, not from each consumer. When `statamic/cms` ships the fix, the package releases without that patch and with its pin moved to that version, in one release; consumers then [adopt the release](Adopting-a-new-release.md). Once the last patch retires, the repository is archived.
