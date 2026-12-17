@@ -1,0 +1,43 @@
+# Runs `tests/check.sh`: the two regression tests in `tests/` against the `statamic/cms` release that
+# composer.json pins. Each test must fail on stock `statamic/cms` and pass once every patch is
+# applied. Before this job, nothing ran them (#71); no consuming repository carries them. Run
+# `bash tests/check.sh` locally for the same check.
+#
+# This repository holds patches and no PHP source of its own, so the shared uams-ci-workflows chain
+# has nothing to run here.
+#
+# RUN_REMOTE_CI: budget kill-switch. The job is gated on `if: vars.RUN_REMOTE_CI != 'false'`: with
+# the variable set to `false` it reports `skipped` and consumes no runner minutes; unset, or any
+# other value, runs it. A skipped job reports success, so a green check with the switch off means
+# nothing ran.
+name: Patches
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Weekly, so a change in the pinned release's dependencies that breaks the check shows without a
+    # pull request.
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  patches:
+    name: Patches apply and the regression tests tell stock from patched
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
+    if: vars.RUN_REMOTE_CI != 'false'
+    steps:
+      # Pinned to the commit the v7 and v7.0.1 tags point at.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned to the commit the v2 and 2.41.0 tags point at.
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          tools: composer
+      - run: bash tests/check.sh
