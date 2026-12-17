@@ -45,6 +45,8 @@ Each release pins exactly one `statamic/cms` version, and the kind of change dec
 
 ## Verifying the set
 
+`bash tests/check.sh` does all of the steps below against the pinned release, and the `Patches` workflow runs it on every pull request, every push to `main` and weekly. It needs `git`, `php`, `composer` and network access.
+
 Apply the 4 patches in order to the `v6.43.2` tag of `statamic/cms` with `git apply -p1`. Applying the first patch a second time must fail.
 
 `tests/CollectionBlueprintNamespaceTest.php` is the regression test for `statamic-blueprint-namespace-slash.patch`. Copy it into the `tests/` directory of that checkout and run it with `vendor/bin/phpunit`: it fails on stock `statamic/cms` 6.43.2 (`Undefined array key 0`) and passes once the patches are applied.
