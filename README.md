@@ -34,6 +34,7 @@ Applied in this order, which is the order in `composer.json`. A later patch is c
 - **`statamic-taxonomy-create-label-blueprint.patch`**: Add blueprint-aware taxonomy create labels
 - **`statamic-blueprint-namespace-slash.patch`**: Resolve a collection blueprint served from an add-on directory by normalizing the namespace in makeBlueprintFromFile() (temporary; see UAMS-Web/uams-statamic#281; upstream: statamic/cms#15880, statamic/cms#15881)
 - **`statamic-stache-clear-file-items.patch`**: Reset the Stache store's cached file items at the start of warm() so a warm after a query outside a warm does not index from a stale collection (temporary; see UAMS-Web/aether-wordpress-importer#618)
+- **`statamic-antlers-trace-pairing.patch`**: Pair every Antlers runtime tracer enter with one exit by tracking open entries in TraceManager and closing the entered node in NodeProcessor::reduce() (temporary; see UAMS-Web/uams-statamic#2145)
 
 Each description names the ticket that tracks the upstream fix, where there is one.
 
@@ -47,11 +48,13 @@ Each release pins exactly one `statamic/cms` version, and the kind of change dec
 
 `bash tests/check.sh` does all of the steps below against the pinned release, and the `Patches` workflow runs it on every pull request, every push to `main` and weekly. It needs `git`, `php`, `composer` and network access.
 
-Apply the 4 patches in order to the `v6.43.2` tag of `statamic/cms` with `git apply -p1`. Applying the first patch a second time must fail.
+Apply the 5 patches in order to the `v6.43.2` tag of `statamic/cms` with `git apply -p1`. Applying the first patch a second time must fail.
 
 `tests/CollectionBlueprintNamespaceTest.php` is the regression test for `statamic-blueprint-namespace-slash.patch`. Copy it into the `tests/` directory of that checkout and run it with `vendor/bin/phpunit`: it fails on stock `statamic/cms` 6.43.2 (`Undefined array key 0`) and passes once the patches are applied.
 
 `tests/StacheClearFileItemsTest.php` is the regression test for `statamic-stache-clear-file-items.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a term written after an empty query is not in the `title` index after `clear()` and `warm()`, after `Stache::refresh()`, or after the between-jobs reset and a `warm()`) and passes once the patches are applied.
+
+`tests/AntlersTracerPairingTest.php` is the regression test for `statamic-antlers-trace-pairing.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a counting tracer sees unequal enters and exits for the same node, in an `if` chain, a recursive structure and an escaped or literal region) and passes once the patches are applied.
 
 ## License
 
