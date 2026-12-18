@@ -1,0 +1,132 @@
+diff --git a/src/View/Antlers/Language/Runtime/NodeProcessor.php b/src/View/Antlers/Language/Runtime/NodeProcessor.php
+index 565bab2..27af8d7 100644
+--- a/src/View/Antlers/Language/Runtime/NodeProcessor.php
++++ b/src/View/Antlers/Language/Runtime/NodeProcessor.php
+@@ -1239,6 +1239,7 @@ class NodeProcessor
+     {
+         $buffer = '';
+         $processStack = [[$processNodes, 0]];
++        $tracedEntry = null;
+ 
+         while (! empty($processStack)) {
+             $this->clearInterpolationCache();
+@@ -1254,12 +1255,18 @@ class NodeProcessor
+                 // down every possible exit point below.
+                 $this->stopMeasuringTag();
+ 
++                // Exit the previous node if no branch below did.
++                if ($tracedEntry !== null) {
++                    $this->runtimeConfiguration->traceManager->traceOnClose($tracedEntry);
++                    $tracedEntry = null;
++                }
++
+                 $node = $nodes[$i];
+ 
+                 $this->activeNode = $node;
+ 
+                 if ($this->isTracingEnabled()) {
+-                    $this->runtimeConfiguration->traceManager->traceOnEnter($node);
++                    $tracedEntry = $this->runtimeConfiguration->traceManager->traceOnEnter($node);
+                 }
+ 
+                 if ($node instanceof AntlersNode) {
+@@ -1786,6 +1793,10 @@ class NodeProcessor
+                             if ($this->isConditionalProcessor) {
+                                 $this->stopMeasuringTag();
+ 
++                                if ($tracedEntry !== null) {
++                                    $this->runtimeConfiguration->traceManager->traceOnClose($tracedEntry);
++                                }
++
+                                 return LiteralReplacementManager::hasRegisteredSectionName($tagMethod);
+                             }
+ 
+@@ -2566,6 +2577,10 @@ class NodeProcessor
+         // one last time to make sure we didn't miss anything.
+         $this->stopMeasuringTag();
+ 
++        if ($tracedEntry !== null) {
++            $this->runtimeConfiguration->traceManager->traceOnClose($tracedEntry);
++        }
++
+         if ($this->allowPhp) {
+             $buffer = $this->evaluatePhp($buffer);
+         }
+diff --git a/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php b/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
+index bf3960b..62b1c35 100644
+--- a/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
++++ b/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
+@@ -18,20 +18,73 @@ class TraceManager
+         $this->tracers[] = $tracer;
+     }
+ 
++    /**
++     * The nodes entered and not yet exited, keyed by entry number.
++     *
++     * @var AbstractNode[]
++     */
++    protected $openEntries = [];
++
++    protected $lastEntry = 0;
++
++    /**
++     * @return int The entry number, for traceOnClose().
++     */
+     public function traceOnEnter(AbstractNode $node)
+     {
++        $this->openEntries[++$this->lastEntry] = $node;
++
+         foreach ($this->tracers as $tracer) {
+             $tracer->onEnter($node);
+         }
++
++        return $this->lastEntry;
+     }
+ 
+     public function traceOnExit(AbstractNode $node, $runtimeContent)
+     {
++        // An exit pairs with the latest open entry of the same node; one with
++        // no open entry was never entered, or has already exited, so it is dropped.
++        $entry = null;
++
++        foreach (array_reverse($this->openEntries, true) as $number => $open) {
++            if ($open === $node) {
++                $entry = $number;
++                break;
++            }
++        }
++
++        if ($entry === null) {
++            return;
++        }
++
++        unset($this->openEntries[$entry]);
++
+         foreach ($this->tracers as $tracer) {
+             $tracer->onExit($node, $runtimeContent);
+         }
+     }
+ 
++    /**
++     * Exits an entry that is still open, with no content. A closed entry is left alone.
++     *
++     * @param  int  $entry  The number traceOnEnter() returned.
++     */
++    public function traceOnClose($entry)
++    {
++        if (! isset($this->openEntries[$entry])) {
++            return;
++        }
++
++        $node = $this->openEntries[$entry];
++
++        unset($this->openEntries[$entry]);
++
++        foreach ($this->tracers as $tracer) {
++            $tracer->onExit($node, null);
++        }
++    }
++
+     public function traceRenderComplete()
+     {
+         foreach ($this->tracers as $tracer) {

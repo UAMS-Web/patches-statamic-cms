@@ -1,8 +1,9 @@
-The package carries 4 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
+The package carries 5 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
 
 - [Create labels that follow the blueprint](#create-labels-that-follow-the-blueprint)
 - [Collection blueprints served from an add-on directory](#collection-blueprints-served-from-an-add-on-directory)
 - [A Stache index built from a stale collection](#a-stache-index-built-from-a-stale-collection)
+- [Antlers tracer events that never pair](#antlers-tracer-events-that-never-pair)
 
 ## Create labels that follow the blueprint
 
@@ -34,6 +35,16 @@ Written for [`UAMS-Web/uams-statamic#281`](https://github.com/UAMS-Web/uams-stat
 A query outside a warm leaves the collection it read in the store, and nothing dropped it, so the next `warm()` built every index from that collection. Since `statamic/cms` 6.43.0 (`statamic/cms#15897`) that includes the `title` index that term queries read, so a term file written after a query that found nothing was not returned after `clear()` and `warm()`, after `Stache::refresh()`, or after a `warm()` in a queue worker or Octane process, whose between-jobs and between-requests reset clears each store's paths and indexes but not this collection. The patch sets `$this->fileItems = null;` at the start of `warm()`, the only place the collection is read back, so it covers every one of those paths. `clear()` is left alone: it needs no reset of its own.
 
 Written for [`UAMS-Web/aether-wordpress-importer#618`](https://github.com/UAMS-Web/aether-wordpress-importer/issues/618), and retires through [#36](https://github.com/UAMS-Web/patches-statamic-cms/issues/36) once the package's `statamic/cms` pin reaches a release that carries an equivalent fix. Upstream: the report [`statamic/cms#16022`](https://github.com/statamic/cms/issues/16022). The fix, [`statamic/cms#16024`](https://github.com/statamic/cms/pull/16024), is merged and first released in `statamic/cms` v6.44.2, past the version this package pins, so the patch stays.
+
+## Antlers tracer events that never pair
+
+| Patch | Changes |
+| --- | --- |
+| `statamic-antlers-trace-pairing.patch` | `TraceManager` in `src/View/Antlers/Language/Runtime/Tracing/TraceManager.php` and `NodeProcessor::reduce()` in `src/View/Antlers/Language/Runtime/NodeProcessor.php` |
+
+With `statamic.antlers.tracing` on, `reduce()` calls the tracers' `onEnter()` for every node it visits, but several paths leave the loop body without a matching `onExit()`, and `measureBufferAppend()` reports an exit for a reference node that was never entered, so a tracer cannot pair the two events. The patch has `TraceManager` track the entries still open, drop an exit that matches none, and has `reduce()` exit a node that is still open when it moves to the next one or finishes. Tracing is off unless configured, so a site that does not enable a tracer sees no change. A node whose own exit did not fire now exits when the next node begins, so a tracer that times a node by its enter and exit measures the node alone and not the nodes it contains.
+
+Written for [`UAMS-Web/uams-statamic#2145`](https://github.com/UAMS-Web/uams-statamic/issues/2145), and retires through [#76](https://github.com/UAMS-Web/patches-statamic-cms/issues/76) once a `statamic/cms` release carries the fix. The upstream report is [#74](https://github.com/UAMS-Web/patches-statamic-cms/issues/74) and the pull request [#75](https://github.com/UAMS-Web/patches-statamic-cms/issues/75); neither is filed yet.
 
 ## When a patch retires
 
