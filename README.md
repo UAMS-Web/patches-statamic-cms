@@ -54,7 +54,7 @@ Apply the 5 patches in order to the `v6.43.2` tag of `statamic/cms` with `git ap
 
 `tests/StacheClearFileItemsTest.php` is the regression test for `statamic-stache-clear-file-items.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a term written after an empty query is not in the `title` index after `clear()` and `warm()`, after `Stache::refresh()`, or after the between-jobs reset and a `warm()`) and passes once the patches are applied.
 
-`tests/FieldsetFieldReuseTest.php` is the regression test for `statamic-fieldset-field-reuse.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a fieldset builds its fields on every `field()` call) and passes once the patches are applied.
+`tests/FieldsetFieldReuseTest.php` is the regression test for `statamic-fieldset-field-reuse.patch`. Copy it into the `tests/` directory of the same checkout and run it the same way: it fails on stock `statamic/cms` 6.43.2 (a fieldset builds its fields on every `field()` call) and passes once the patches are applied. The tests also check that references reflect changes to field settings, replacement contents and deferred fields before a save. Loading an unrelated fieldset must preserve reuse.
 
 ## License
 

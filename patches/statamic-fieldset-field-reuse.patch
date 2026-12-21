@@ -1,8 +1,8 @@
 diff --git a/src/Fields/Fieldset.php b/src/Fields/Fieldset.php
-index ccb43ab..90de8e2 100644
+index ccb43ab..e9bc0cd 100644
 --- a/src/Fields/Fieldset.php
 +++ b/src/Fields/Fieldset.php
-@@ -37,9 +37,21 @@ class Fieldset implements ContainsQueryableValues
+@@ -37,8 +37,23 @@ class Fieldset implements ContainsQueryableValues
      protected $withEvents = true;
      protected $initialPath;
  
@@ -19,20 +19,25 @@ index ccb43ab..90de8e2 100644
 +
      public function setHandle(string $handle)
      {
++        if ($this->handle !== $handle) {
++            $this->invalidateBuiltFields();
++        }
++
          $this->handle = $handle;
-+        $this->builtFields = null;
  
          return $this;
-     }
-@@ -88,6 +100,7 @@ class Fieldset implements ContainsQueryableValues
+@@ -87,6 +102,10 @@ class Fieldset implements ContainsQueryableValues
+             $contents['fields'] = $this->normalizeFields(Arr::get($contents, 'fields', []));
          }
  
++        if ($this->contents !== $contents) {
++            $this->invalidateBuiltFields();
++        }
++
          $this->contents = $contents;
-+        $this->builtFields = null;
  
          return $this;
-     }
-@@ -259,7 +272,21 @@ class Fieldset implements ContainsQueryableValues
+@@ -259,7 +278,32 @@ class Fieldset implements ContainsQueryableValues
  
      public function field(string $handle): ?Field
      {
@@ -46,8 +51,19 @@ index ccb43ab..90de8e2 100644
 +        return ($field = $this->builtFields->get($handle)) ? clone $field : null;
 +    }
 +
++    private function invalidateBuiltFields(): void
++    {
++        // Other fieldsets may hold copies of these fields, even before a save.
++        // Loading a new fieldset must not invalidate the ones already in use.
++        if ($this->builtFields !== null && $this->builtFieldsGeneration === static::$currentBuiltFieldsGeneration) {
++            static::flushBuiltFields();
++        }
++
++        $this->builtFields = null;
++    }
++
 +    /**
-+     * Drops the fields every fieldset has built for field(), after a fieldset or the places they are found change.
++     * Rebuild cached field groups on their next lookup.
 +     */
 +    public static function flushBuiltFields()
 +    {
@@ -55,27 +71,39 @@ index ccb43ab..90de8e2 100644
      }
  
      public function hasField($field)
-@@ -460,6 +487,7 @@ class Fieldset implements ContainsQueryableValues
+@@ -460,6 +504,7 @@ class Fieldset implements ContainsQueryableValues
          }
  
          $this->ensuredFields[$handle] = compact('handle', 'prepend', 'config');
-+        $this->builtFields = null;
++        $this->invalidateBuiltFields();
  
          return $this;
      }
-@@ -478,6 +506,7 @@ class Fieldset implements ContainsQueryableValues
+@@ -478,6 +523,11 @@ class Fieldset implements ContainsQueryableValues
          // If the field only exists as a deferred ensured field, we'll need to update it instead.
          if (! $path = $this->findFieldPath($handle)) {
-             $this->ensuredFields[$handle]['config'] = array_merge($this->ensuredFields[$handle]['config'], $config);
-+            $this->builtFields = null;
+-            $this->ensuredFields[$handle]['config'] = array_merge($this->ensuredFields[$handle]['config'], $config);
++            $current = $this->ensuredFields[$handle]['config'];
++            $this->ensuredFields[$handle]['config'] = array_merge($current, $config);
++
++            if ($this->ensuredFields[$handle]['config'] !== $current) {
++                $this->invalidateBuiltFields();
++            }
  
              return $this;
          }
-@@ -493,6 +522,7 @@ class Fieldset implements ContainsQueryableValues
+@@ -492,7 +542,13 @@ class Fieldset implements ContainsQueryableValues
+             $key = 'field';
          }
  
-         Arr::set($this->contents, "{$path}.{$key}", array_merge(Arr::get($field, $key, []), $config));
-+        $this->builtFields = null;
+-        Arr::set($this->contents, "{$path}.{$key}", array_merge(Arr::get($field, $key, []), $config));
++        $current = Arr::get($field, $key, []);
++        $updated = array_merge($current, $config);
++        Arr::set($this->contents, "{$path}.{$key}", $updated);
++
++        if ($updated !== $current) {
++            $this->invalidateBuiltFields();
++        }
  
          return $this;
      }

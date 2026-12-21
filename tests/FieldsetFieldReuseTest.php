@@ -70,6 +70,7 @@ class FieldsetFieldReuseTest extends TestCase
         ]]);
 
         $fieldset->field('one');
+        (new Fieldset)->setHandle('unrelated')->setContents(['fields' => []]);
         $fieldset->field('two');
         $fieldset->field('one');
 
@@ -101,6 +102,51 @@ class FieldsetFieldReuseTest extends TestCase
         $this->saveFieldset('source', [['handle' => 'title', 'field' => ['type' => 'text', 'display' => 'After']]]);
 
         $this->assertSame('After', Field::find('holder.heading')->config()['display']);
+    }
+
+    #[Test]
+    public function changing_a_field_config_updates_references_before_save()
+    {
+        $source = $this->saveFieldset('source', [['handle' => 'title', 'field' => ['type' => 'text']]]);
+        $this->saveFieldset('holder', [['handle' => 'heading', 'field' => 'source.title']]);
+        $this->saveFieldset('page', [['handle' => 'label', 'field' => 'holder.heading']]);
+
+        $this->assertSame('visible', Field::find('page.label')->visibility());
+
+        $source->ensureFieldHasConfig('title', ['visibility' => 'read_only']);
+
+        $this->assertSame('read_only', Field::find('source.title')->visibility());
+        $this->assertSame('read_only', Field::find('holder.heading')->visibility());
+        $this->assertSame('read_only', Field::find('page.label')->visibility());
+    }
+
+    #[Test]
+    public function replacing_fieldset_contents_updates_references_before_save()
+    {
+        $source = $this->saveFieldset('source', [['handle' => 'title', 'field' => ['type' => 'text', 'display' => 'Before']]]);
+        $this->saveFieldset('holder', [['handle' => 'heading', 'field' => 'source.title']]);
+
+        $this->assertSame('Before', Field::find('holder.heading')->display());
+
+        $source->setContents(['fields' => [['handle' => 'title', 'field' => ['type' => 'text', 'display' => 'After']]]]);
+
+        $this->assertSame('After', Field::find('source.title')->display());
+        $this->assertSame('After', Field::find('holder.heading')->display());
+    }
+
+    #[Test]
+    public function changing_the_config_of_a_deferred_field_updates_references_before_save()
+    {
+        $source = $this->saveFieldset('source', []);
+        $source->ensureField('subtitle', ['type' => 'text', 'display' => 'Subtitle']);
+        $this->saveFieldset('holder', [['handle' => 'sub', 'field' => 'source.subtitle']]);
+
+        $this->assertSame('Subtitle', Field::find('holder.sub')->display());
+
+        $source->ensureFieldHasConfig('subtitle', ['display' => 'Replacement']);
+
+        $this->assertSame('Replacement', Field::find('source.subtitle')->display());
+        $this->assertSame('Replacement', Field::find('holder.sub')->display());
     }
 
     #[Test]
