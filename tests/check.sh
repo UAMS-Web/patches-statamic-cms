@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the two regression tests in this directory against the pinned statamic/cms release, the way
+# Runs the regression tests in this directory against the pinned statamic/cms release, the way
 # the README's "Verifying the set" describes, and fails unless each one tells stock from patched.
 #
 #   1. Clone statamic/cms at the tag composer.json pins and install its dependencies.
