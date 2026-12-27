@@ -5,6 +5,7 @@ namespace Tests\Patches;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\View\Antlers\Language\Nodes\AbstractNode;
+use Statamic\View\Antlers\Language\Nodes\RecursiveNode;
 use Statamic\View\Antlers\Language\Runtime\RuntimeConfiguration;
 use Statamic\View\Antlers\Language\Runtime\Tracing\RuntimeTracerContract;
 use Statamic\View\Antlers\Language\Runtime\Tracing\TraceManager;
@@ -70,6 +71,57 @@ class AntlersTracerPairingTest extends ParserTestCase
         }
 
         $this->assertSame([], $unpaired);
+    }
+
+    #[Test]
+    public function a_nested_visit_of_the_same_node_does_not_end_the_outer_visit()
+    {
+        $tracer = new class implements RuntimeTracerContract
+        {
+            public array $open = [];
+
+            public array $outOfOrder = [];
+
+            public array $recursiveContent = [];
+
+            public function onEnter(AbstractNode $node)
+            {
+                $this->open[] = $node;
+            }
+
+            public function onExit(AbstractNode $node, $runtimeContent)
+            {
+                if (array_pop($this->open) !== $node) {
+                    $this->outOfOrder[] = class_basename($node);
+                }
+
+                if ($node instanceof RecursiveNode) {
+                    $this->recursiveContent[] = $runtimeContent;
+                }
+            }
+
+            public function onRenderComplete()
+            {
+            }
+        };
+
+        $config = new RuntimeConfiguration();
+        $config->traceManager = new TraceManager();
+        $config->traceManager->registerTracer($tracer);
+        $config->isTracingEnabled = true;
+
+        $output = $this->renderStringWithConfiguration(
+            '{{ items }}<{{ name }}{{ if children }}{{ *recursive children* }}{{ /if }}>{{ /items }}',
+            $config,
+            ['items' => [['name' => 'a', 'children' => [['name' => 'b', 'children' => [['name' => 'c']]]]]]]
+        );
+
+        $this->assertSame('<a<b<c>>>', trim($output));
+
+        // The inner visit renders c, and the outer one renders b with c in it.
+        $this->assertSame(['<c>', '<b<c>>'], $tracer->recursiveContent);
+        $this->assertSame([], $tracer->outOfOrder, 'A node exited before a node entered inside it.');
+        $this->assertSame([], $tracer->open);
     }
 
     public static function templates(): array

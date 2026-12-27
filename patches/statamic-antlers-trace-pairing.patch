@@ -53,19 +53,22 @@ index 565bab2..27af8d7 100644
              $buffer = $this->evaluatePhp($buffer);
          }
 diff --git a/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php b/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
-index bf3960b..62b1c35 100644
+index bf3960b..443df3d 100644
 --- a/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
 +++ b/src/View/Antlers/Language/Runtime/Tracing/TraceManager.php
-@@ -18,20 +18,73 @@ class TraceManager
+@@ -18,17 +18,72 @@ class TraceManager
          $this->tracers[] = $tracer;
      }
  
 +    /**
-+     * The nodes entered and not yet exited, keyed by entry number.
++     * The visits in progress, keyed by entry number: the node, and whether it has exited.
 +     *
-+     * @var AbstractNode[]
++     * An exited entry stays until its visit is closed, so a repeated exit finds it
++     * here instead of an outer visit of the same node, as in a recursive template.
++     *
++     * @var array<int, array{0: AbstractNode, 1: bool}>
 +     */
-+    protected $openEntries = [];
++    protected $entries = [];
 +
 +    protected $lastEntry = 0;
 +
@@ -74,7 +77,7 @@ index bf3960b..62b1c35 100644
 +     */
      public function traceOnEnter(AbstractNode $node)
      {
-+        $this->openEntries[++$this->lastEntry] = $node;
++        $this->entries[++$this->lastEntry] = [$node, false];
 +
          foreach ($this->tracers as $tracer) {
              $tracer->onEnter($node);
@@ -85,48 +88,45 @@ index bf3960b..62b1c35 100644
  
      public function traceOnExit(AbstractNode $node, $runtimeContent)
      {
-+        // An exit pairs with the latest open entry of the same node; one with
-+        // no open entry was never entered, or has already exited, so it is dropped.
-+        $entry = null;
-+
-+        foreach (array_reverse($this->openEntries, true) as $number => $open) {
-+            if ($open === $node) {
-+                $entry = $number;
-+                break;
++        // An exit belongs to the latest visit of the node. It is dropped when
++        // that visit has already exited, or when the node was never entered.
++        foreach (array_reverse($this->entries, true) as $number => [$entered, $exited]) {
++            if ($entered !== $node) {
++                continue;
 +            }
-+        }
 +
-+        if ($entry === null) {
++            if (! $exited) {
++                $this->exitEntry($number, $runtimeContent);
++            }
++
 +            return;
 +        }
++    }
 +
-+        unset($this->openEntries[$entry]);
-+
-         foreach ($this->tracers as $tracer) {
-             $tracer->onExit($node, $runtimeContent);
-         }
-     }
- 
 +    /**
-+     * Exits an entry that is still open, with no content. A closed entry is left alone.
++     * Ends a visit and every visit nested in it, latest first. Each one that has
++     * not exited yet exits with no content.
 +     *
 +     * @param  int  $entry  The number traceOnEnter() returned.
 +     */
 +    public function traceOnClose($entry)
 +    {
-+        if (! isset($this->openEntries[$entry])) {
-+            return;
-+        }
++        while (($number = array_key_last($this->entries)) !== null && $number >= $entry) {
++            if (! $this->entries[$number][1]) {
++                $this->exitEntry($number, null);
++            }
 +
-+        $node = $this->openEntries[$entry];
-+
-+        unset($this->openEntries[$entry]);
-+
-+        foreach ($this->tracers as $tracer) {
-+            $tracer->onExit($node, null);
++            unset($this->entries[$number]);
 +        }
 +    }
 +
-     public function traceRenderComplete()
-     {
++    protected function exitEntry($number, $runtimeContent)
++    {
++        $this->entries[$number][1] = true;
++
          foreach ($this->tracers as $tracer) {
+-            $tracer->onExit($node, $runtimeContent);
++            $tracer->onExit($this->entries[$number][0], $runtimeContent);
+         }
+     }
+ 
