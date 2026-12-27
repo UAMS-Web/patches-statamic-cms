@@ -8,13 +8,7 @@ The [wiki](https://github.com/UAMS-Web/patches-statamic-cms/wiki) holds the refe
 
 ## Install
 
-This package is read from GitHub with a `vcs` repository, not from Packagist. The consumer's root `composer.json` lists it (Composer reads `repositories` only from the root project):
-
-```json
-"repositories": [
-  { "type": "vcs", "url": "https://github.com/UAMS-Web/patches-statamic-cms.git" }
-]
-```
+This package is on [Packagist](https://packagist.org/packages/uams-web/patches-statamic-cms), so a consumer needs no `repositories` entry for it.
 
 An application requires it in `require` (the plugin applies a dependency's patches only from `packages` in `composer.lock`):
 

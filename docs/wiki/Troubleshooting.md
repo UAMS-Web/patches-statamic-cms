@@ -1,20 +1,9 @@
-- [Composer looks for the package on Packagist](#composer-looks-for-the-package-on-packagist)
 - [The package installs but no patch is applied](#the-package-installs-but-no-patch-is-applied)
 - [`composer update` aborts with `The "vendor/..." file could not be downloaded`](#composer-update-aborts-with-the-vendor-file-could-not-be-downloaded)
 - [A patch fails on a hash mismatch, or the old patch text is applied](#a-patch-fails-on-a-hash-mismatch-or-the-old-patch-text-is-applied)
 - [Composer cannot resolve the package beside another `statamic/cms` version](#composer-cannot-resolve-the-package-beside-another-statamiccms-version)
 - [Composer stays on an older package release](#composer-stays-on-an-older-package-release)
 - [The patch files are not found under a custom `vendor-dir`](#the-patch-files-are-not-found-under-a-custom-vendor-dir)
-
-## Composer looks for the package on Packagist
-
-**Cause:** the consumer's root `composer.json` has no `vcs` entry for this repository. The package is not on Packagist, and Composer reads `repositories` only from the root project, so an entry in a dependency does not count.
-
-**Fix:** add the entry before requiring the package:
-
-```bash
-composer config repositories.patches-statamic-cms vcs https://github.com/UAMS-Web/patches-statamic-cms.git
-```
 
 ## The package installs but no patch is applied
 
