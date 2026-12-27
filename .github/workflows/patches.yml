@@ -1,4 +1,4 @@
-# Runs `tests/check.sh`: the two regression tests in `tests/` against the `statamic/cms` release that
+# Runs `tests/check.sh`: the regression tests in `tests/` against the `statamic/cms` release that
 # composer.json pins. Each test must fail on stock `statamic/cms` and pass once every patch is
 # applied. Before this job, nothing ran them (#71); no consuming repository carries them. Run
 # `bash tests/check.sh` locally for the same check.
