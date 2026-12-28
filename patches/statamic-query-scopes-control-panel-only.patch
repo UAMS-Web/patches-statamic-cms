@@ -1,0 +1,73 @@
+diff --git a/src/Fieldtypes/Assets/Assets.php b/src/Fieldtypes/Assets/Assets.php
+index aa91c09..97051f5 100644
+--- a/src/Fieldtypes/Assets/Assets.php
++++ b/src/Fieldtypes/Assets/Assets.php
+@@ -166,7 +166,7 @@ class Assets extends Fieldtype
+                         'display' => __('Query Scopes'),
+                         'instructions' => __('statamic::fieldtypes.assets.config.query_scopes'),
+                         'type' => 'taggable',
+-                        'options' => Scope::all()
++                        'options' => ! Statamic::isCpRoute() ? [] : Scope::all()
+                             ->reject(fn ($scope) => $scope instanceof Filter)
+                             ->map->handle()
+                             ->values()
+diff --git a/src/Fieldtypes/Entries.php b/src/Fieldtypes/Entries.php
+index 91b56f9..f55755e 100644
+--- a/src/Fieldtypes/Entries.php
++++ b/src/Fieldtypes/Entries.php
+@@ -139,7 +139,7 @@ class Entries extends Relationship
+                         'display' => __('Query Scopes'),
+                         'instructions' => __('statamic::fieldtypes.entries.config.query_scopes'),
+                         'type' => 'taggable',
+-                        'options' => Scope::all()
++                        'options' => ! Statamic::isCpRoute() ? [] : Scope::all()
+                             ->reject(fn ($scope) => $scope instanceof Filter)
+                             ->map->handle()
+                             ->values()
+diff --git a/src/Fieldtypes/Terms.php b/src/Fieldtypes/Terms.php
+index c72b29a..c7501dc 100644
+--- a/src/Fieldtypes/Terms.php
++++ b/src/Fieldtypes/Terms.php
+@@ -128,7 +128,7 @@ class Terms extends Relationship
+                         'display' => __('Query Scopes'),
+                         'instructions' => __('statamic::fieldtypes.terms.config.query_scopes'),
+                         'type' => 'taggable',
+-                        'options' => Scope::all()
++                        'options' => ! Statamic::isCpRoute() ? [] : Scope::all()
+                             ->reject(fn ($scope) => $scope instanceof Filter)
+                             ->map->handle()
+                             ->values()
+diff --git a/src/Fieldtypes/Users.php b/src/Fieldtypes/Users.php
+index 8cc2927..f5bfebc 100644
+--- a/src/Fieldtypes/Users.php
++++ b/src/Fieldtypes/Users.php
+@@ -45,7 +45,7 @@ class Users extends Relationship
+                         'display' => __('Query Scopes'),
+                         'instructions' => __('statamic::fieldtypes.users.config.query_scopes'),
+                         'type' => 'taggable',
+-                        'options' => Scope::all()
++                        'options' => ! Statamic::isCpRoute() ? [] : Scope::all()
+                             ->reject(fn ($scope) => $scope instanceof Filter)
+                             ->map->handle()
+                             ->values()
+diff --git a/src/Forms/Fieldtype.php b/src/Forms/Fieldtype.php
+index dd12b54..6805690 100644
+--- a/src/Forms/Fieldtype.php
++++ b/src/Forms/Fieldtype.php
+@@ -12,6 +12,7 @@ use Statamic\Fieldtypes\Relationship;
+ use Statamic\GraphQL\Types\FormType;
+ use Statamic\Query\ItemQueryBuilder;
+ use Statamic\Query\Scopes\Filter;
++use Statamic\Statamic;
+ 
+ use function Statamic\trans as __;
+ 
+@@ -66,7 +67,7 @@ class Fieldtype extends Relationship
+                         'display' => __('Query Scopes'),
+                         'instructions' => __('statamic::fieldtypes.form.config.query_scopes'),
+                         'type' => 'taggable',
+-                        'options' => Scope::all()
++                        'options' => ! Statamic::isCpRoute() ? [] : Scope::all()
+                             ->reject(fn ($scope) => $scope instanceof Filter)
+                             ->map->handle()
+                             ->values()
