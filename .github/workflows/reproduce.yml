@@ -1,0 +1,32 @@
+name: Reproduce the folder count
+on:
+  push:
+    branches: [114-reproduce-folder-count]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: v6.43.2, fix: false }
+          - { tag: v6.45.0, fix: false }
+          - { tag: v6.45.0, fix: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with: { php-version: '8.4', coverage: none }
+      - run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "${{ matrix.tag }}" https://github.com/statamic/cms.git cms
+          cd cms; git rev-parse HEAD
+          composer remove --dev --no-update --no-interaction --quiet laravel/pint
+          composer update --no-interaction --no-progress --quiet
+          if [ "${{ matrix.fix }}" = true ]; then git apply -p1 ../patches/statamic-asset-folder-count-query-scopes.patch; fi
+          php ../repro/insert.php; php -v | head -1
+          php -r 'require "vendor/autoload.php"; echo "laravel/framework ", Composer\InstalledVersions::getPrettyVersion("laravel/framework"), "\n";'
+          vendor/bin/phpunit tests/Feature/Assets/BrowserTest.php --filter it_counts_only_the_assets
+          echo "== whole class and the asset feature tests"; vendor/bin/phpunit tests/Feature/Assets
