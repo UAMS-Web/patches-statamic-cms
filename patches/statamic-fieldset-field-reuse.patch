@@ -1,0 +1,158 @@
+diff --git a/src/Fields/Fieldset.php b/src/Fields/Fieldset.php
+index ccb43ab..e9bc0cd 100644
+--- a/src/Fields/Fieldset.php
++++ b/src/Fields/Fieldset.php
+@@ -37,8 +37,23 @@ class Fieldset implements ContainsQueryableValues
+     protected $withEvents = true;
+     protected $initialPath;
+ 
++    /**
++     * The fields built for field(), kept until this fieldset or any fieldset changes.
++     *
++     * @var Fields|null
++     */
++    protected $builtFields = null;
++
++    protected $builtFieldsGeneration = 0;
++
++    protected static $currentBuiltFieldsGeneration = 0;
++
+     public function setHandle(string $handle)
+     {
++        if ($this->handle !== $handle) {
++            $this->invalidateBuiltFields();
++        }
++
+         $this->handle = $handle;
+ 
+         return $this;
+@@ -87,6 +102,10 @@ class Fieldset implements ContainsQueryableValues
+             $contents['fields'] = $this->normalizeFields(Arr::get($contents, 'fields', []));
+         }
+ 
++        if ($this->contents !== $contents) {
++            $this->invalidateBuiltFields();
++        }
++
+         $this->contents = $contents;
+ 
+         return $this;
+@@ -259,7 +278,32 @@ class Fieldset implements ContainsQueryableValues
+ 
+     public function field(string $handle): ?Field
+     {
+-        return $this->fields()->get($handle);
++        if ($this->builtFields === null || $this->builtFieldsGeneration !== static::$currentBuiltFieldsGeneration) {
++            $this->builtFields = $this->fields();
++            $this->builtFieldsGeneration = static::$currentBuiltFieldsGeneration;
++        }
++
++        // A copy, because callers change the config of the field they are given.
++        return ($field = $this->builtFields->get($handle)) ? clone $field : null;
++    }
++
++    private function invalidateBuiltFields(): void
++    {
++        // Other fieldsets may hold copies of these fields, even before a save.
++        // Loading a new fieldset must not invalidate the ones already in use.
++        if ($this->builtFields !== null && $this->builtFieldsGeneration === static::$currentBuiltFieldsGeneration) {
++            static::flushBuiltFields();
++        }
++
++        $this->builtFields = null;
++    }
++
++    /**
++     * Rebuild cached field groups on their next lookup.
++     */
++    public static function flushBuiltFields()
++    {
++        static::$currentBuiltFieldsGeneration++;
+     }
+ 
+     public function hasField($field)
+@@ -460,6 +504,7 @@ class Fieldset implements ContainsQueryableValues
+         }
+ 
+         $this->ensuredFields[$handle] = compact('handle', 'prepend', 'config');
++        $this->invalidateBuiltFields();
+ 
+         return $this;
+     }
+@@ -478,6 +523,11 @@ class Fieldset implements ContainsQueryableValues
+         // If the field only exists as a deferred ensured field, we'll need to update it instead.
+         if (! $path = $this->findFieldPath($handle)) {
+-            $this->ensuredFields[$handle]['config'] = array_merge($this->ensuredFields[$handle]['config'], $config);
++            $current = $this->ensuredFields[$handle]['config'];
++            $this->ensuredFields[$handle]['config'] = array_merge($current, $config);
++
++            if ($this->ensuredFields[$handle]['config'] !== $current) {
++                $this->invalidateBuiltFields();
++            }
+ 
+             return $this;
+         }
+@@ -492,7 +542,13 @@ class Fieldset implements ContainsQueryableValues
+             $key = 'field';
+         }
+ 
+-        Arr::set($this->contents, "{$path}.{$key}", array_merge(Arr::get($field, $key, []), $config));
++        $current = Arr::get($field, $key, []);
++        $updated = array_merge($current, $config);
++        Arr::set($this->contents, "{$path}.{$key}", $updated);
++
++        if ($updated !== $current) {
++            $this->invalidateBuiltFields();
++        }
+ 
+         return $this;
+     }
+diff --git a/src/Fields/FieldsetRepository.php b/src/Fields/FieldsetRepository.php
+index 2faf5ec..6dc1410 100644
+--- a/src/Fields/FieldsetRepository.php
++++ b/src/Fields/FieldsetRepository.php
+@@ -19,6 +19,8 @@ class FieldsetRepository
+     {
+         $this->directory = Path::tidy($directory);
+ 
++        Fieldset::flushBuiltFields();
++
+         return $this;
+     }
+ 
+@@ -173,6 +175,8 @@ class FieldsetRepository
+         );
+ 
+         $this->fieldsets[$this->normalizeHandle($fieldset->handle())] = $fieldset;
++
++        Fieldset::flushBuiltFields();
+     }
+ 
+     public function delete(Fieldset $fieldset)
+@@ -184,6 +188,8 @@ class FieldsetRepository
+         File::delete($fieldset->path());
+ 
+         unset($this->fieldsets[$this->normalizeHandle($fieldset->handle())]);
++
++        Fieldset::flushBuiltFields();
+     }
+ 
+     public function reset(Fieldset $fieldset)
+@@ -195,6 +201,8 @@ class FieldsetRepository
+         File::delete($this->overriddenNamespacedFieldsetPath($fieldset->handle()));
+ 
+         unset($this->fieldsets[$this->normalizeHandle($fieldset->handle())]);
++
++        Fieldset::flushBuiltFields();
+     }
+ 
+     private function normalizeHandle(string $handle): string
+@@ -205,6 +213,8 @@ class FieldsetRepository
+     public function addNamespace(string $namespace, string $directory): void
+     {
+         $this->hints[$namespace] = $directory;
++
++        Fieldset::flushBuiltFields();
+     }
+ 
+     protected function getFieldsetsByDirectory(string $directory, ?string $namespace = null): Collection
