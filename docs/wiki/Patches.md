@@ -1,10 +1,12 @@
-The package carries 6 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
+The package carries 8 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
 
 - [Create labels that follow the blueprint](#create-labels-that-follow-the-blueprint)
 - [Collection blueprints served from an add-on directory](#collection-blueprints-served-from-an-add-on-directory)
 - [A Stache index built from a stale collection](#a-stache-index-built-from-a-stale-collection)
 - [Antlers tracer events that never pair](#antlers-tracer-events-that-never-pair)
 - [Query scopes built only in the Control Panel](#query-scopes-built-only-in-the-control-panel)
+- [Fieldset fields built once per request](#fieldset-fields-built-once-per-request)
+- [Asset folder counts that ignore query scopes](#asset-folder-counts-that-ignore-query-scopes)
 
 ## Create labels that follow the blueprint
 
@@ -56,6 +58,26 @@ Written for [`UAMS-Web/uams-statamic#2145`](https://github.com/UAMS-Web/uams-sta
 Reading a fieldtype's config, even for one default, builds the list of its Control Panel settings. The `query_scopes` setting lists every query scope the site registers, and Statamic creates each scope to do so, on front-end requests too, where nothing shows the list. The patch builds that list only on a Control Panel request and returns an empty one otherwise. Code that reads the list outside the Control Panel, such as a command, therefore sees no scopes.
 
 Written for [`UAMS-Web/uams-statamic#2152`](https://github.com/UAMS-Web/uams-statamic/issues/2152), and retires through [#86](https://github.com/UAMS-Web/patches-statamic-cms/issues/86) once a `statamic/cms` release carries the fix. The upstream report is [#84](https://github.com/UAMS-Web/patches-statamic-cms/issues/84) and the pull request [#85](https://github.com/UAMS-Web/patches-statamic-cms/issues/85); neither is filed yet.
+
+## Fieldset fields built once per request
+
+| Patch | Changes |
+| --- | --- |
+| `statamic-fieldset-field-reuse.patch` | `Fieldset::field()` in `src/Fields/Fieldset.php`, and the methods of `src/Fields/FieldsetRepository.php` that change the fieldsets |
+
+A blueprint field that references a fieldset field is looked up through `Fieldset::field()`, and stock 6.43.2 builds every field of that fieldset for each lookup. The patch keeps the fields a fieldset builds and gives each caller a copy of the one it asked for. The kept fields are dropped when a fieldset in use changes, saved or not, and when any fieldset is saved, deleted or reset.
+
+Written for [#78](https://github.com/UAMS-Web/patches-statamic-cms/issues/78), and retires through [#82](https://github.com/UAMS-Web/patches-statamic-cms/issues/82) once a `statamic/cms` release carries the fix. The upstream report is [#80](https://github.com/UAMS-Web/patches-statamic-cms/issues/80) and the pull request [#81](https://github.com/UAMS-Web/patches-statamic-cms/issues/81); neither is filed yet. The regression test is [`tests/FieldsetFieldReuseTest.php`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/tests/FieldsetFieldReuseTest.php); the README's [Verifying the set](https://github.com/UAMS-Web/patches-statamic-cms#verifying-the-set) says how to run it.
+
+## Asset folder counts that ignore query scopes
+
+| Patch | Changes |
+| --- | --- |
+| `statamic-asset-folder-count-query-scopes.patch` | `BrowserController::folder()` in `src/Http/Controllers/CP/Assets/BrowserController.php` |
+
+In the folder view of the asset picker, stock 6.43.2 counts the folder's assets before it applies the field's query scopes, so the total and the number of pages include assets the field does not list. The patch applies the scopes before the count, as the search view already does. A scope that also sets an order now takes precedence over the column the list is sorted by; in stock 6.43.2 it only breaks ties.
+
+Written for [`UAMS-Web/aether-fieldtypes#391`](https://github.com/UAMS-Web/aether-fieldtypes/issues/391), and retires through [#117](https://github.com/UAMS-Web/patches-statamic-cms/issues/117) once a `statamic/cms` release carries the fix. The upstream report is [#114](https://github.com/UAMS-Web/patches-statamic-cms/issues/114) and the pull request [#115](https://github.com/UAMS-Web/patches-statamic-cms/issues/115); neither is filed yet. The regression test is [`tests/AssetFolderCountQueryScopesTest.php`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/tests/AssetFolderCountQueryScopesTest.php); the README's [Verifying the set](https://github.com/UAMS-Web/patches-statamic-cms#verifying-the-set) says how to run it.
 
 ## When a patch retires
 

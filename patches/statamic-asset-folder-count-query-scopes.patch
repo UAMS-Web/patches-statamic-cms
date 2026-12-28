@@ -1,0 +1,20 @@
+diff --git a/src/Http/Controllers/CP/Assets/BrowserController.php b/src/Http/Controllers/CP/Assets/BrowserController.php
+index 67967d9..66e178c 100644
+--- a/src/Http/Controllers/CP/Assets/BrowserController.php
++++ b/src/Http/Controllers/CP/Assets/BrowserController.php
+@@ -115,6 +115,7 @@ class BrowserController extends CpController
+         $lastFolderPage = (int) ceil($totalFolders / $perPage) ?: 1;
+ 
+         $query = (new AssetsIndexQuery($folder->queryAssets(), $container))->query();
++        $this->applyQueryScopes($query, $request->all());
+         $totalAssets = $query->count();
+         $totalItems = $totalAssets + $totalFolders;
+ 
+@@ -135,7 +136,6 @@ class BrowserController extends CpController
+ 
+         if ($page >= $lastFolderPage) {
+             $query->orderBy($sort, $order);
+-            $this->applyQueryScopes($query, $request->all());
+ 
+             $offset = $page === $lastFolderPage
+                 ? 0
