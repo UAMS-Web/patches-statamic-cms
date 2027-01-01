@@ -1,0 +1,89 @@
+diff --git a/resources/views/extend/forms/antlers/fields/default.antlers.html b/resources/views/extend/forms/antlers/fields/default.antlers.html
+--- a/resources/views/extend/forms/antlers/fields/default.antlers.html
++++ b/resources/views/extend/forms/antlers/fields/default.antlers.html
+@@ -2,7 +2,7 @@
+     id="{{ id }}"
+     type="{{ input_type ?? 'text' }}"
+     name="{{ name }}"
+-    value="{{ value }}"
++    value="{{ value | sanitize }}"
+     {{ if placeholder }}placeholder="{{ placeholder }}"{{ /if }}
+     {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+     {{ if js_driver }}{{ js_attributes }}{{ /if }}
+diff --git a/resources/views/extend/forms/antlers/fields/hidden.antlers.html b/resources/views/extend/forms/antlers/fields/hidden.antlers.html
+--- a/resources/views/extend/forms/antlers/fields/hidden.antlers.html
++++ b/resources/views/extend/forms/antlers/fields/hidden.antlers.html
+@@ -2,5 +2,5 @@
+     id="{{ id }}"
+     type="hidden"
+     name="{{ name }}"
+-    value="{{ value }}"
++    value="{{ value | sanitize }}"
+ >
+diff --git a/resources/views/extend/forms/antlers/fields/integer.antlers.html b/resources/views/extend/forms/antlers/fields/integer.antlers.html
+--- a/resources/views/extend/forms/antlers/fields/integer.antlers.html
++++ b/resources/views/extend/forms/antlers/fields/integer.antlers.html
+@@ -2,7 +2,7 @@
+     id="{{ id }}"
+     type="number"
+     name="{{ name }}"
+-    value="{{ value }}"
++    value="{{ value | sanitize }}"
+     {{ if placeholder }}placeholder="{{ placeholder }}"{{ /if }}
+     {{ if min }}min="{{ min }}"{{ /if }}
+     {{ if max }}max="{{ max }}"{{ /if }}
+diff --git a/resources/views/extend/forms/antlers/fields/text.antlers.html b/resources/views/extend/forms/antlers/fields/text.antlers.html
+--- a/resources/views/extend/forms/antlers/fields/text.antlers.html
++++ b/resources/views/extend/forms/antlers/fields/text.antlers.html
+@@ -2,7 +2,7 @@
+     id="{{ id }}"
+     type="{{ input_type ?? 'text' }}"
+     name="{{ name }}"
+-    value="{{ value }}"
++    value="{{ value | sanitize }}"
+     {{ if placeholder }}placeholder="{{ placeholder }}"{{ /if }}
+     {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+     {{ if autocomplete }}autocomplete="{{ autocomplete }}"{{ /if }}
+diff --git a/resources/views/extend/forms/antlers/fields/textarea.antlers.html b/resources/views/extend/forms/antlers/fields/textarea.antlers.html
+--- a/resources/views/extend/forms/antlers/fields/textarea.antlers.html
++++ b/resources/views/extend/forms/antlers/fields/textarea.antlers.html
+@@ -12,5 +12,5 @@
+         aria-describedby="{{ id }}-instructions"
+     {{ /if }}
+ >
+-    {{ value }}
++    {{ value | sanitize }}
+ </textarea>
+diff --git a/src/Modifiers/CoreModifiers.php b/src/Modifiers/CoreModifiers.php
+--- a/src/Modifiers/CoreModifiers.php
++++ b/src/Modifiers/CoreModifiers.php
+@@ -2304,6 +2304,10 @@ class CoreModifiers extends Modifier
+      */
+     public function sanitize($value, $params)
+     {
++        if (is_array($value)) {
++            return array_map(fn ($item) => $this->sanitize($item, $params), $value);
++        }
++
+         $double_encode = (bool) Arr::get($params, 0, false);
+ 
+         return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);
+diff --git a/src/StaticCaching/Middleware/Cache.php b/src/StaticCaching/Middleware/Cache.php
+--- a/src/StaticCaching/Middleware/Cache.php
++++ b/src/StaticCaching/Middleware/Cache.php
+@@ -249,6 +249,15 @@ class Cache
+             return false;
+         }
+ 
++        // Pages rendered with flashed data (e.g. validation errors, old input, or success
++        // messages and submissions) may contain data specific to the current visitor.
++        if ($request->hasSession() && (
++            $request->session()->hasAny(['errors', '_old_input'])
++            || ! empty($request->session()->get('_flash.old'))
++        )) {
++            return false;
++        }
++
+         return true;
+     }
+ 
