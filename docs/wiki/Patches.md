@@ -1,4 +1,4 @@
-The package carries 8 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
+The package carries 10 patches, all against `statamic/cms` 6.43.2. This page groups them by what they change and says what each group waits on before it can retire. The order they apply in, which matters, is the [README's list](https://github.com/UAMS-Web/patches-statamic-cms#patches), the same order as `extra.patches` in [`composer.json`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/composer.json). A consumer copying the description keys takes them from the `composer.json` of the release it adopts.
 
 - [Create labels that follow the blueprint](#create-labels-that-follow-the-blueprint)
 - [Collection blueprints served from an add-on directory](#collection-blueprints-served-from-an-add-on-directory)
@@ -7,6 +7,8 @@ The package carries 8 patches, all against `statamic/cms` 6.43.2. This page grou
 - [Query scopes built only in the Control Panel](#query-scopes-built-only-in-the-control-panel)
 - [Fieldset fields built once per request](#fieldset-fields-built-once-per-request)
 - [Asset folder counts that ignore query scopes](#asset-folder-counts-that-ignore-query-scopes)
+- [Pages rendered with flashed data, and values in form fields](#pages-rendered-with-flashed-data-and-values-in-form-fields)
+- [Application keys in placeholders](#application-keys-in-placeholders)
 
 ## Create labels that follow the blueprint
 
@@ -78,6 +80,26 @@ Written for [#78](https://github.com/UAMS-Web/patches-statamic-cms/issues/78), a
 In the folder view of the asset picker, stock 6.43.2 counts the folder's assets before it applies the field's query scopes, so the total and the number of pages include assets the field does not list. The patch applies the scopes before the count, as the search view already does. A scope that also sets an order now takes precedence over the column the list is sorted by; in stock 6.43.2 it only breaks ties.
 
 Written for [`UAMS-Web/aether-fieldtypes#391`](https://github.com/UAMS-Web/aether-fieldtypes/issues/391), and retires through [#117](https://github.com/UAMS-Web/patches-statamic-cms/issues/117) once a `statamic/cms` release carries the fix. The upstream report is [#114](https://github.com/UAMS-Web/patches-statamic-cms/issues/114) and the pull request [#115](https://github.com/UAMS-Web/patches-statamic-cms/issues/115); neither is filed yet. The regression test is [`tests/AssetFolderCountQueryScopesTest.php`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/tests/AssetFolderCountQueryScopesTest.php); the README's [Verifying the set](https://github.com/UAMS-Web/patches-statamic-cms#verifying-the-set) says how to run it.
+
+## Pages rendered with flashed data, and values in form fields
+
+| Patch | Changes |
+| --- | --- |
+| `statamic-static-cache-flashed-data.patch` | The static cache middleware in `src/StaticCaching/Middleware/Cache.php`, the `sanitize` modifier, and the Antlers form field views for the default, hidden, integer, text and textarea fields |
+
+Stock 6.43.2 can store a page in the static cache while the request carries validation errors, old input or a success message, and later visitors are served that copy. The patch leaves such a page out of the cache; data a page flashes while it renders does not count. It also passes the value those five field views print through `sanitize`, and `sanitize` accepts an array. This is the source change of [`statamic/cms` pull request 16227](https://github.com/statamic/cms/pull/16227), released in v6.44.3. That pull request is written for 5.x, so the view changes are ported to where 6.43.2 keeps those views, and its tests are replaced by this package's own. The Blade form views escape their values already and are not changed.
+
+Written for [#121](https://github.com/UAMS-Web/patches-statamic-cms/issues/121), and retires through [#123](https://github.com/UAMS-Web/patches-statamic-cms/issues/123) once the package's `statamic/cms` pin reaches 6.44.3 or later. The regression test is [`tests/StaticCacheFlashedDataTest.php`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/tests/StaticCacheFlashedDataTest.php); the README's [Verifying the set](https://github.com/UAMS-Web/patches-statamic-cms#verifying-the-set) says how to run it.
+
+## Application keys in placeholders
+
+| Patch | Changes |
+| --- | --- |
+| `statamic-placeholder-app-keys.patch` | `env()` and `config()` in `src/Facades/Endpoint/Parse.php` |
+
+Stock 6.43.2 replaces an `{env:NAME}` placeholder with any environment variable, and a `{{ config:... }}` placeholder refuses `app.key` only. The patch replaces `{env:APP_KEY}` and `{env:APP_PREVIOUS_KEYS}` with nothing, whatever their case or surrounding space, and does the same for config placeholders for `app.previous_keys`. Other placeholders are replaced as before. This is the source change of [`statamic/cms` pull request 16221](https://github.com/statamic/cms/pull/16221), released in v6.44.3. Its tests are replaced by this package's own, with the same cases.
+
+Written for [#122](https://github.com/UAMS-Web/patches-statamic-cms/issues/122), and retires through [#123](https://github.com/UAMS-Web/patches-statamic-cms/issues/123) once the package's `statamic/cms` pin reaches 6.44.3 or later. The regression test is [`tests/PlaceholderAppKeysTest.php`](https://github.com/UAMS-Web/patches-statamic-cms/blob/main/tests/PlaceholderAppKeysTest.php); the README's [Verifying the set](https://github.com/UAMS-Web/patches-statamic-cms#verifying-the-set) says how to run it.
 
 ## When a patch retires
 
